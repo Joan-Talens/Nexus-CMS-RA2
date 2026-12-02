@@ -298,3 +298,231 @@ También se comprobó que el icono RSS del pie de página permite acceder al can
 
 Los canales RSS permiten que otros lectores y aplicaciones consulten las publicaciones de Nexus CMS automáticamente.
 
+## 15. Actualizaciones controladas e informes de acceso
+
+### 15.1. Inventario inicial de versiones
+
+Antes de realizar las actualizaciones se comprobó el estado de las imágenes, PHP, WordPress, plugins y temas.
+
+Las versiones iniciales principales eran:
+
+| Componente | Versión inicial |
+|---|---|
+| PHP | 8.3.36 |
+| WordPress | 7.1.5 |
+| Contact Form 7 | 6.2.4.1 |
+| Cookie Notice | 3.1.18 |
+| Flamingo | 2.6.4 |
+| Limit Login Attempts Reloaded | 3.4.0 |
+| Simple History | 5.36.0 |
+| WordPress Importer | 0.9.7 |
+
+Se comprobó que había actualizaciones disponibles para varios plugins.
+
+### 15.2. Copia de seguridad y rama de actualización
+
+Antes de modificar el stack se ejecutó:
+
+```bash
+./scripts/backup.sh
+```
+
+La copia de seguridad se generó correctamente el 02/12/2026 con el identificador `20261202-150453`.
+
+Se generaron los siguientes archivos:
+
+- `backups/db_20261202-150453.sql.gz`
+- `backups/wp-content_20261202-150453.tar.gz`
+
+Después se comprobó que Git no tenía cambios pendientes y se creó la rama `ra3-actualizacion`.
+
+### 15.3. Actualización de plugins
+
+Se instaló inicialmente una versión anterior de Contact Form 7 (`6.2.3`) para realizar la prueba de actualización.
+
+Después se ejecutó una simulación con:
+
+```bash
+./wp plugin update --all --dry-run
+```
+
+La simulación mostró cuatro plugins con actualizaciones disponibles.
+
+A continuación se ejecutó:
+
+```bash
+./wp plugin update --all
+```
+
+Las actualizaciones se completaron correctamente:
+
+| Plugin | Versión inicial del inventario | Versión final |
+|---|---:|---:|
+| Contact Form 7 | 6.2.4.1 | 6.2.6 |
+| Cookie Notice | 3.1.18 | 3.1.22 |
+| Flamingo | 2.6.4 | 2.6.4 |
+| Limit Login Attempts Reloaded | 3.4.0 | 3.4.10 |
+| Simple History | 5.36.0 | 5.37.1 |
+| WordPress Importer | 0.9.7 | 0.9.7 |
+
+En la prueba de Contact Form 7 se pasó de la versión 6.2.3 a la 6.2.6.
+
+También se comprobó que el formulario de contacto seguía funcionando y que los mensajes se almacenaban correctamente en Flamingo.
+
+### 15.4. Actualización de PHP
+
+Se modificó `docker-compose.yml` para cambiar las imágenes:
+
+- `wordpress:7.1-php8.3-fpm` por `wordpress:7.1-php8.4-fpm`.
+- `wordpress:cli-php8.3` por `wordpress:cli-php8.4`.
+
+Se descargó la nueva imagen y se recrearon los servicios.
+
+Después de la actualización se comprobó que PHP funcionaba con la versión 8.4.28.
+
+WordPress mantuvo la versión 7.1.5.
+
+### 15.5. Comprobación del núcleo de WordPress
+
+Se ejecutó:
+
+```bash
+./wp core check-update
+```
+
+El resultado indicó que WordPress estaba actualizado.
+
+También se ejecutó:
+
+```bash
+./wp core update-db
+```
+
+La base de datos ya estaba en la última versión, 61833.
+
+Por último, se comprobó la integridad del núcleo:
+
+```bash
+./wp core verify-checksums
+```
+
+La instalación verificó correctamente los checksums. Apareció un aviso indicando que existía el archivo adicional `wp-config-docker.php`, que no forma parte de los archivos oficiales comprobados.
+
+### 15.6. Verificación del funcionamiento y fusión
+
+Después de actualizar se revisaron los siguientes elementos:
+
+- Página principal.
+- Una entrada.
+- Página Contacto y envío del formulario.
+- Panel de administración.
+- Canal RSS.
+- Archivo `logs/error.log`.
+
+Se comprobó que la web seguía funcionando correctamente.
+
+Se creó el commit:
+
+```bash
+git commit -am "RA3: PHP 8.4 y actualizaciones"
+```
+
+El commit generado fue `d741af5`.
+
+Posteriormente se volvió a la rama `ra3-admin`, se fusionó `ra3-actualizacion` y se subieron los cambios a GitHub.
+
+### 15.7. Generación de tráfico y registros de Nginx
+
+Se generaron peticiones para comprobar el funcionamiento del registro de accesos.
+
+Se ejecutó:
+
+```bash
+for i in $(seq 1 30); do curl -s -o /dev/null "http://localhost:8080/?p=$i"; done
+curl -s -o /dev/null http://localhost:8080/no-existe
+tail -5 logs/access.log
+```
+
+Se comprobó que Nginx registraba las peticiones HTTP, incluyendo respuestas 301 y 404.
+
+También se revisó la definición del formato de registro de Nginx mediante:
+
+```bash
+docker compose exec nginx grep -A3 log_format /etc/nginx/nginx.conf
+```
+
+Se identificaron campos como la dirección IP, fecha, petición, código de respuesta, bytes enviados, referente y navegador.
+
+### 15.8. Generación del informe de accesos
+
+Se creó el archivo `scripts/informe-accesos.sh` siguiendo el script proporcionado por el profesorado.
+
+El script utiliza herramientas como `awk`, `sort`, `uniq` y GoAccess para analizar el archivo `logs/access.log`.
+
+Se le dieron permisos de ejecución:
+
+```bash
+chmod +x scripts/informe-accesos.sh
+```
+
+Después se ejecutó:
+
+```bash
+./scripts/informe-accesos.sh
+```
+
+El resumen obtenido fue:
+
+| Estadística | Resultado |
+|---|---:|
+| Peticiones totales | 2119 |
+| Direcciones IP distintas en el resumen | 1 |
+| Respuestas 200 | 1656 |
+| Respuestas 304 | 265 |
+| Respuestas 302 | 35 |
+| Respuestas 301 | 20 |
+| Respuestas 404 | 15 |
+| Intentos POST a `/wp-login.php` registrados | 10 |
+
+GoAccess generó correctamente el informe HTML:
+
+`informes/accesos_20261202-1520.html`
+
+Para visualizarlo se inició un servidor temporal con:
+
+```bash
+python3 -m http.server 8000 -d informes
+```
+
+Se abrió el informe desde el navegador mediante el puerto 8000 de Codespaces.
+
+En el informe de GoAccess se obtuvieron estos datos:
+
+| Estadística | Resultado |
+|---|---:|
+| Total Requests | 2119 |
+| Valid Requests | 2119 |
+| Failed Requests | 0 |
+| Unique Visitors | 18 |
+| Requested URLs | 768 |
+| Not Found | 14 |
+| Referrers | 84 |
+| Log Size | 728.71 KiB |
+
+La diferencia entre las direcciones IP distintas del resumen y los visitantes únicos de GoAccess se debe a que GoAccess calcula los visitantes teniendo en cuenta también la fecha y el navegador.
+
+### 15.9. Comprobación de Simple History
+
+Se accedió al panel de administración de WordPress y se abrió Simple History.
+
+Se comprobó que el plugin registraba la actualización de Simple History de la versión 5.36.0 a la 5.37.1.
+
+También se revisó el filtro de inicios de sesión. En la consulta realizada aparecieron dos eventos con el estado «Conectado».
+
+El registro de Nginx mostró diez solicitudes POST a `/wp-login.php`. Queda pendiente comprobar los tres intentos fallidos desde otro equipo que solicita el ejercicio y verificar su aparición en Simple History.
+
+### 15.10. Conclusión de las actualizaciones y los informes
+
+Con esta parte de la práctica se ha aprendido a realizar actualizaciones controladas de plugins y PHP, comprobar el núcleo de WordPress, verificar el funcionamiento de la web y generar informes de acceso mediante Nginx y GoAccess.
+
+También se ha comprobado que Simple History permite consultar las acciones realizadas dentro de WordPress, complementando la información técnica de los registros de Nginx.
