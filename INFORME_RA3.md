@@ -1,5 +1,4 @@
-
-# INFORME RA3 — Usuarios, perfiles y módulos
+# INFORME RA3 — Administración de WordPress
 
 ## 1. Configuración inicial
 
@@ -200,3 +199,102 @@ La programación automática mediante `cron` se realizará en el equipo del aula
 En esta práctica se ha trabajado con la administración de WordPress, la gestión de usuarios y roles, la instalación de plugins, el control de actividad y la configuración de copias de seguridad.
 
 También se ha comprobado mediante una prueba real que es posible recuperar una entrada eliminada y un plugin desinstalado utilizando los scripts desarrollados.
+
+## 13. Plantillas y tema hijo
+
+### 13.1. Creación del tema hijo
+
+Se creó el tema hijo `iaw-hijo` a partir del tema `twentytwentyfive`.
+
+Se activó el nuevo tema y se comprobó que contenía los archivos `style.css` y `functions.php`.
+
+Se creó la carpeta `temas/iaw-hijo` en el repositorio para guardar el archivo `theme.json`.
+
+### 13.2. Configuración de estilos
+
+Se configuró el archivo `theme.json` para modificar los colores generales del sitio.
+
+Se estableció un fondo gris claro, texto azul marino y enlaces azules. También se configuró el color de los títulos y el color de los enlaces al pasar el cursor.
+
+El archivo se guardó en el repositorio y se copió al directorio del tema hijo utilizado por WordPress.
+
+Se comprobó visualmente que los nuevos colores se aplicaban correctamente en el sitio.
+
+### 13.3. Edición de plantillas y partes de plantilla
+
+Se revisó la plantilla de entradas individuales y se comprobó la presencia de los bloques de autor de la entrada y categorías.
+
+También se modificó la parte de plantilla del pie de página, sustituyendo el texto anterior por:
+
+«Ciclo ASIR · Implantación de Aplicaciones Web · 2026».
+
+Se comprobó que el nuevo pie aparecía en el sitio.
+
+### 13.4. Creación de la plantilla personalizada
+
+Se creó una plantilla personalizada llamada «Página informativa» desde el editor del sitio.
+
+Se preparó su estructura con cabecera, título, contenido y pie de página.
+
+La plantilla se asignó a la página «Horario del ciclo» desde el panel de configuración de la página.
+
+### 13.5. Almacenamiento de los cambios
+
+Las modificaciones realizadas desde el editor del sitio se guardan en la base de datos de WordPress como plantillas y partes de plantilla (`wp_template` y `wp_template_part`).
+
+El archivo `theme.json` del tema hijo se mantiene dentro de `temas/iaw-hijo/` en el repositorio.
+
+## 14. Canales RSS y Atom
+
+### 14.1. Diferencias entre RSS y Atom
+
+Los canales RSS y Atom permiten distribuir automáticamente las publicaciones de un sitio web para que otros programas o páginas puedan recibirlas sin tener que visitar directamente la web.
+
+Se identificaron las siguientes diferencias:
+
+| Elemento | RSS 2.0 | Atom 1.0 |
+|---|---|---|
+| Elemento raíz | `<rss><channel>` | `<feed>` |
+| Cada entrada | `<item>` | `<entry>` |
+| Fecha | `<pubDate>` (formato RFC 822) | `<updated>` y `<published>` (ISO 8601) |
+| Identificador | `<guid>` (opcional) | `<id>` (obligatorio) |
+| Estándar | Especificación de Harvard | RFC 4287 del IETF |
+
+Se comprobó que WordPress genera automáticamente canales RSS y Atom, tanto para las entradas generales como para categorías y comentarios.
+
+### 14.2. Configuración del canal RSS
+
+Se configuró WordPress para mostrar un máximo de cinco elementos en los canales RSS y utilizar extractos en lugar del contenido completo de las entradas.
+
+Se utilizaron las opciones de lectura de WordPress para aplicar esta configuración.
+
+### 14.3. Integración del canal RSS en el sitio
+
+Se añadió un icono RSS en la parte de plantilla del pie de página, enlazado a `/feed/`.
+
+También se añadió un enlace para suscribirse a los eventos, utilizando la dirección:
+
+`/category/eventos/feed/`
+
+Se comprobó que el enlace de eventos abre el canal RSS correspondiente y muestra su contenido en formato XML.
+
+El canal contiene las entradas de la categoría Eventos, como «Hackathon de ciberseguridad», «Charla: contenedores en producción» y «Jornada de puertas abiertas del ciclo ASIR».
+
+### 14.4. Consumo de canales RSS externos
+
+Se creó la página «Noticias del sector» y se añadió un bloque RSS conectado al canal de noticias de WordPress.org:
+
+`https://wordpress.org/news/feed/`
+
+El bloque se configuró para mostrar cinco elementos, con fecha y extracto.
+
+El segundo bloque RSS, correspondiente al canal del compañero, queda pendiente de configurar porque todavía no se dispone de su dirección pública.
+
+### 14.5. Comprobación del funcionamiento
+
+Al acceder al canal de eventos se comprobó que WordPress devuelve un documento XML con la estructura RSS 2.0.
+
+También se comprobó que el icono RSS del pie de página permite acceder al canal general del sitio.
+
+Los canales RSS permiten que otros lectores y aplicaciones consulten las publicaciones de Nexus CMS automáticamente.
+
